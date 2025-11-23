@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Movimentações de Estoque{% endblock %}
+{% block content %}
+
+<h1 class="h3 mb-3">Movimentações de Estoque</h1>
+
+<ul class="nav nav-tabs" id="tabMov">
+  <li class="nav-item">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-saida">Saída</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-transf">Transferência</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-ajuste">Ajuste</button>
+  </li>
+</ul>
+
+<div class="tab-content pt-3">
+
+  <!-- SAÍDA -->
+  <div class="tab-pane fade show active" id="tab-saida">
+    <form id="form_saida" class="vstack gap-3" autocomplete="off">
+      <div>
+        <label class="form-label">Código do produto</label>
+        <div class="input-group">
+          <input id="s_prod" class="form-control" placeholder="Ex.: 150200035" required>
+          <button class="btn btn-outline-secondary" type="button"
+                  title="Buscar produto"
+                  data-lookup="produto" data-target="#s_prod">🔎</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label">Endereço de saída</label>
+        <div class="input-group">
+          <input id="s_end" class="form-control" placeholder="A-001-03-02" required>
+          <button class="btn btn-outline-secondary" type="button"
+                  title="Buscar endereço"
+                  data-lookup="endereco" data-target="#s_end" data-prod-input="#s_prod">🔎</button>
+        </div>
+        <div class="form-text">Se o produto estiver preenchido, mostra só endereços com saldo dele.</div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-sm-4">
+          <label class="form-label">Quantidade</label>
+          <input id="s_qtd" type="number" min="1" class="form-control" required>
+        </div>
+        <div class="col-sm-8">
+          <label class="form-label">Motivo (opcional)</label>
+          <input id="s_motivo" class="form-control" placeholder="consumo, correção…">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" type="submit">Dar baixa</button>
+    </form>
+  </div>
+
+  <!-- TRANSFERÊNCIA -->
+  <div class="tab-pane fade" id="tab-transf">
+    <form id="form_transf" class="vstack gap-3" autocomplete="off">
+
+      <div>
+        <label class="form-label">Código do produto</label>
+        <div class="input-group">
+          <input id="t_prod" class="form-control" required>
+          <button class="btn btn-outline-secondary" type="button"
+                  title="Buscar produto"
+                  data-lookup="produto" data-target="#t_prod">🔎</button>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">De (origem)</label>
+          <div class="input-group">
+            <input id="t_de" class="form-control" required>
+            <button class="btn btn-outline-secondary" type="button"
+                    title="Buscar endereço de origem"
+                    data-lookup="endereco" data-target="#t_de" data-prod-input="#t_prod">🔎</button>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Para (destino)</label>
+          <div class="input-group">
+            <input id="t_para" class="form-control" required>
+            <button class="btn btn-outline-secondary" type="button"
+                    title="Buscar endereço de destino"
+                    data-lookup="endereco" data-target="#t_para">🔎</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-sm-4">
+          <label class="form-label">Quantidade</label>
+          <input id="t_qtd" type="number" min="1" class="form-control" required>
+        </div>
+        <div class="col-sm-8">
+          <label class="form-label">Motivo (opcional)</label>
+          <input id="t_motivo" class="form-control">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" type="submit">Transferir</button>
+    </form>
+  </div>
+
+  <!-- AJUSTE -->
+  <div class="tab-pane fade" id="tab-ajuste">
+    <form id="form_ajuste" class="vstack gap-3" autocomplete="off">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Código do produto</label>
+          <div class="input-group">
+            <input id="a_prod" class="form-control" required>
+            <button class="btn btn-outline-secondary" type="button"
+                    title="Buscar produto"
+                    data-lookup="produto" data-target="#a_prod">🔎</button>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Endereço</label>
+          <div class="input-group">
+            <input id="a_end" class="form-control" required>
+            <button class="btn btn-outline-secondary" type="button"
+                    title="Buscar endereço"
+                    data-lookup="endereco" data-target="#a_end" data-prod-input="#a_prod">🔎</button>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Novo saldo (valor final)</label>
+          <input id="a_novo" type="number" min="0" class="form-control" required>
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label">Motivo do ajuste</label>
+        <input id="a_motivo" class="form-control" placeholder="inventário, correção…">
+      </div>
+
+      <button class="btn btn-primary" type="submit">Ajustar</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ===== Util ===== */
+const $=(s,r=document)=>r.querySelector(s);
+async function fetchJSON(url, method='GET', body=null){
+  const opt={method,headers:{}};
+  if(body && method!=='GET'){ opt.headers['Content-Type']='application/json'; opt.body=JSON.stringify(body); }
+  const resp=await fetch(url,opt); try{return await resp.json();}catch{return null;}
+}
+function selToElem(sel){ return sel && sel.startsWith('#') ? document.querySelector(sel) : document.querySelector('#'+sel); }
+
+/* ===== Modal Produtos (local) ===== */
+function ensureProdutoModal(){
+  let m=document.getElementById('modalProdutos');
+  if(m) return m;
+  const html=`
+  <div class="modal fade" id="modalProdutos" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Buscar produto</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <input id="filtroProduto" class="form-control mb-2" placeholder="Digite código ou nome…">
+          <div class="table-responsive" style="max-height:60vh">
+            <table class="table table-sm table-hover" id="tblProdutos">
+              <thead><tr><th>Código</th><th>Nome</th><th>Categoria</th><th class="text-end">Ação</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="text-muted small">Dica: vazio lista os primeiros 200.</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  const div=document.createElement('div'); div.innerHTML=html; document.body.appendChild(div.firstElementChild);
+  return document.getElementById('modalProdutos');
+}
+
+async function openProdutoPicker(targetSel){
+  const modalEl=ensureProdutoModal();
+  const modal=new bootstrap.Modal(modalEl);
+  const filtro=modalEl.querySelector('#filtroProduto');
+  const tbody=modalEl.querySelector('#tblProdutos tbody');
+
+  async function carregar(q){
+    const data=await fetchJSON('/produtos'+(q?('?q='+encodeURIComponent(q)):''));
+    tbody.innerHTML='';
+    (data||[]).forEach(p=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td>${p.codigo}</td>
+        <td>${p.nome||''}</td>
+        <td>${p.categoria||''}</td>
+        <td class="text-end"><button class="btn btn-sm btn-primary">Escolher</button></td>`;
+      tr.querySelector('button').addEventListener('click', ()=>{
+        const tgt=selToElem(targetSel);
+        if(tgt) tgt.value=p.codigo;
+        modal.hide();
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  filtro.value='';
+  await carregar('');
+  filtro.oninput=()=>carregar(filtro.value.trim());
+  modal.show();
+}
+
+/* ===== Modal Endereços (cria se faltar) ===== */
+function ensureEnderecoModal(){
+  let m=document.getElementById('modalEnderecos');
+  if(m) return m;
+  const html=`
+  <div class="modal fade" id="modalEnderecos" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Buscar endereço</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="hintEndereco" class="text-muted small mb-2"></div>
+          <input id="filtroEndereco" class="form-control mb-2" placeholder="Filtrar por código / zona / corredor…">
+          <div class="table-responsive" style="max-height:60vh">
+            <table class="table table-sm table-hover" id="tblEnderecos">
+              <thead><tr><th>Código</th><th>Zona</th><th>Corredor</th><th>Coluna</th><th>Nível</th><th class="text-end">Qtd</th><th class="text-end">Ação</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  const div=document.createElement('div'); div.innerHTML=html; document.body.appendChild(div.firstElementChild);
+  return document.getElementById('modalEnderecos');
+}
+
+async function openEnderecoPicker(targetSel, prodSel){
+  const modalEl=ensureEnderecoModal();
+  const modal=new bootstrap.Modal(modalEl);
+  const hint=modalEl.querySelector('#hintEndereco');
+  const filtro=modalEl.querySelector('#filtroEndereco');
+  const tbody=modalEl.querySelector('#tblEnderecos tbody');
+
+  const prodCode = prodSel ? (selToElem(prodSel)?.value||'').trim() : '';
+  hint.textContent = prodCode ? `Endereços com saldo do produto ${prodCode}.` : 'Todos os endereços.';
+
+  let lista = prodCode
+    ? await fetchJSON('/enderecos/por-produto?produto_codigo='+encodeURIComponent(prodCode))
+    : await fetchJSON('/enderecos/todos');
+
+  tbody.innerHTML='';
+  (lista||[]).forEach(e=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${e.codigo}</td><td>${e.zona}</td><td>${e.corredor}</td><td>${e.coluna}</td><td>${e.nivel}</td>
+      <td class="text-end">${e.quantidade??0}</td>
+      <td class="text-end"><button class="btn btn-sm btn-primary">Escolher</button></td>`;
+    tr.querySelector('button').addEventListener('click', ()=>{
+      const tgt=selToElem(targetSel);
+      if(tgt) tgt.value=e.codigo;
+      modal.hide();
+    });
+    tbody.appendChild(tr);
+  });
+
+  filtro.value='';
+  filtro.oninput=()=>{
+    const t=filtro.value.toLowerCase();
+    modalEl.querySelectorAll('#tblEnderecos tbody tr').forEach(tr=>{
+      tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none';
+    });
+  };
+
+  modal.show();
+}
+
+/* ===== Liga TODAS as lupas por delegação ===== */
+document.addEventListener('click', (ev)=>{
+  const btn=ev.target.closest('[data-lookup]');
+  if(!btn) return;
+  const tipo=btn.dataset.lookup;
+  const target=btn.dataset.target;      // ex: "#s_prod"
+  const prodIn=btn.dataset.prodInput;   // ex: "#s_prod"
+  if(tipo==='produto'){
+    openProdutoPicker(target);
+  }else if(tipo==='endereco'){
+    openEnderecoPicker(target, prodIn||'');
+  }
+});
+
+/* ===== Submits ===== */
+document.getElementById('form_saida').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const payload={
+    produto_codigo: $('#s_prod').value.trim(),
+    endereco_codigo: $('#s_end').value.trim(),
+    quantidade: parseInt($('#s_qtd').value,10),
+    motivo: ($('#s_motivo').value||'').trim() || null
+  };
+  const r=await fetchJSON('/estoque/saida','POST',payload);
+  alert(r?.ok ? ('Baixa realizada. Novo saldo: '+r.novo_saldo) : ('Erro: '+(r?.erro||'Falha')));
+  if(r?.ok) e.target.reset();
+});
+
+document.getElementById('form_transf').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const payload={
+    produto_codigo: $('#t_prod').value.trim(),
+    de_endereco_codigo: $('#t_de').value.trim(),
+    para_endereco_codigo: $('#t_para').value.trim(),
+    quantidade: parseInt($('#t_qtd').value,10),
+    motivo: ($('#t_motivo').value||'').trim() || null
+  };
+  const r=await fetchJSON('/estoque/movimentacao','POST',payload);
+  alert(r?.ok ? 'Transferência concluída.' : ('Erro: '+(r?.erro||'Falha')));
+  if(r?.ok) e.target.reset();
+});
+
+document.getElementById('form_ajuste').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const payload={
+    produto_codigo: $('#a_prod').value.trim(),
+    endereco_codigo: $('#a_end').value.trim(),
+    novo_saldo: parseInt($('#a_novo').value,10),
+    motivo: ($('#a_motivo').value||'').trim() || null
+  };
+  const r=await fetchJSON('/estoque/ajuste','POST',payload);
+  alert(r?.ok ? ('Ajuste aplicado. Novo saldo: '+r.novo_saldo) : ('Erro: '+(r?.erro||'Falha')));
+  if(r?.ok) e.target.reset();
+});
+</script>
+{% endblock %}

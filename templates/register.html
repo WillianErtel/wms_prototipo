@@ -1,0 +1,28 @@
+{% extends "base_public.html" %}
+{% block content %}
+<h1 class="title">Criar usuário</h1>
+<form method="post" action="{{ url_for('register_post') }}">
+  <label>Usuário</label>
+  <input type="text" name="username" placeholder="login..." required>
+
+  <label>Nome</label>
+  <input type="text" name="nome" placeholder="Seu nome" required>
+
+  <div class="grid-2">
+    <div>
+      <label>Senha</label>
+      <input type="password" name="senha1" required>
+    </div>
+    <div>
+      <label>Confirmar senha</label>
+      <input type="password" name="senha2" required>
+    </div>
+  </div>
+
+  <button type="submit" class="btn-primary">Cadastrar</button>
+</form>
+
+<p class="muted" style="margin-top:1rem">
+  Já tem conta? <a href="{{ url_for('login') }}">Entrar</a>
+</p>
+{% endblock %}

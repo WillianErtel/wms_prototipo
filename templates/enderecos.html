@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Endereçamento</h3>
+
+<div class="row g-3">
+  <!-- GERAR CÓDIGO -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Gerar código</h5>
+        <div class="row g-2">
+          <div class="col-3"><input id="g_zona" class="form-control" placeholder="Zona (A)"></div>
+          <div class="col-3"><input id="g_corredor" class="form-control" placeholder="Corredor (1)"></div>
+          <div class="col-3"><input id="g_coluna" class="form-control" placeholder="Coluna (3)"></div>
+          <div class="col-3"><input id="g_nivel" class="form-control" placeholder="Nível (2)"></div>
+        </div>
+        <div class="mt-2 d-flex gap-2">
+          <button class="btn btn-primary" onclick="gerarCodigo()">Gerar</button>
+          <button class="btn btn-success" onclick="criarEnderecoGerado()">Criar endereço</button>
+        </div>
+        <div class="mt-2">
+          <span class="badge bg-secondary">Código:</span>
+          <span id="g_codigo" class="fw-semibold"></span>
+          <span id="g_dup" class="ms-2"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VALIDAR CÓDIGO -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Validar código</h5>
+        <div class="input-group">
+          <input id="v_codigo" class="form-control" placeholder="Ex: A-001-03-02">
+          <button class="btn btn-primary" onclick="validarCodigo()">Validar</button>
+        </div>
+        <pre id="v_result" class="mt-2 small bg-light border p-2"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUGERIR -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Sugerir endereço</h5>
+        <div class="row g-2">
+          <div class="col-4"><input id="s_zona" class="form-control" placeholder="Zona (A)"></div>
+          <div class="col-4"><input id="s_corredor" class="form-control" placeholder="Corredor (001)"></div>
+          <div class="col-4">
+            <select id="s_politica" class="form-select">
+              <option value="primeiro_livre">primeiro_livre</option>
+              <option value="mais_vazio">mais_vazio</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary mt-2" onclick="sugerirEndereco()">Sugerir</button>
+        <pre id="s_result" class="mt-2 small bg-light border p-2"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- LISTAR LIVRES -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Endereços livres</h5>
+        <div class="row g-2">
+          <div class="col-6"><input id="l_zona" class="form-control" placeholder="Zona (opcional)"></div>
+          <div class="col-6"><input id="l_corredor" class="form-control" placeholder="Corredor (opcional)"></div>
+        </div>
+        <button class="btn btn-primary mt-2" onclick="listarLivres()">Listar</button>
+        <div class="table-responsive mt-2">
+          <table class="table table-sm table-striped">
+            <thead><tr><th>Código</th><th>Zona</th><th>Corredor</th><th>Coluna</th><th>Nível</th></tr></thead>
+            <tbody id="l_tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="my-4">
+<div class="alert alert-info">
+  Dica: o padrão do código é <b>Z-CCC-CC-CC</b> (ex.: <code>A-001-03-02</code>). Você pode ajustar isso na API.
+</div>
+{% endblock %}

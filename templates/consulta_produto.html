@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Consulta de Produto{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Consulta de Produto</h1>
+
+<form id="frm_consulta" class="row g-3 align-items-end mb-3" autocomplete="off">
+  <div class="col-md-4">
+    <label class="form-label">Código</label>
+    <div class="input-group">
+      <input id="q_cod" class="form-control" placeholder="Ex.: 150200035">
+      <!-- lupa de produto -->
+      <button class="btn btn-outline-secondary" type="button"
+              title="Buscar produto"
+              data-lookup="produto" data-target="#q_cod">🔎</button>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <label class="form-label">Endereço</label>
+    <div class="input-group">
+      <input id="q_end" class="form-control" placeholder="A-001-03-02">
+      <!-- lupa de endereço (filtra pelo produto se houver) -->
+      <button class="btn btn-outline-secondary" type="button"
+              title="Buscar endereço"
+              data-lookup="endereco" data-target="#q_end" data-prod-input="#q_cod">🔎</button>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <button class="btn btn-primary px-4" type="submit" id="btn_buscar">Buscar</button>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-striped align-middle" id="tblConsulta">
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Descrição</th>
+        <th>Endereço</th>
+        <th class="text-end">Quantidade</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="4" class="text-center text-muted">Preencha um filtro e clique em Buscar.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Modal LOCAL de produtos (auto-contido nesta página) -->
+<div class="modal fade" id="modalProdutos" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Buscar produto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <input id="filtroProduto" class="form-control mb-2" placeholder="Digite código ou nome…">
+        <div class="table-responsive" style="max-height:60vh">
+          <table class="table table-sm table-hover" id="tblProdutos">
+            <thead><tr><th>Código</th><th>Nome</th><th>Categoria</th><th class="text-end">Ação</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="text-muted small">Dica: deixe o filtro vazio para listar os primeiros 200 produtos.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+
+async function fetchJSON(url, method='GET', body=null) {
+  const opt = { method, headers:{} };
+  if (body && method !== 'GET') { opt.headers['Content-Type']='application/json'; opt.body=JSON.stringify(body); }
+  const resp = await fetch(url, opt);
+  try { return await resp.json(); } catch { return []; }
+}
+
+/* ---------- Lupa de PRODUTO (modal local) ---------- */
+const modalProd = new bootstrap.Modal(document.getElementById('modalProdutos'));
+const filtroProduto = $('#filtroProduto');
+const tblProdBody = $('#tblProdutos tbody');
+
+async function carregarProdutos(q, targetSel) {
+  const data = await fetchJSON('/produtos' + (q ? ('?q='+encodeURIComponent(q)) : ''));
+  tblProdBody.innerHTML = '';
+  (data || []).forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.codigo}</td>
+      <td>${p.nome||''}</td>
+      <td>${p.categoria||''}</td>
+      <td class="text-end">
+        <button class="btn btn-sm btn-primary">Escolher</button>
+      </td>`;
+    tr.querySelector('button').addEventListener('click', () => {
+      const tgt = document.querySelector(targetSel);
+      if (tgt) tgt.value = p.codigo;
+      modalProd.hide();
+    });
+    tblProdBody.appendChild(tr);
+  });
+}
+
+document.querySelectorAll('[data-lookup="produto"]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const targetSel = btn.dataset.target;
+    filtroProduto.value = '';
+    await carregarProdutos('', targetSel);
+    // liga busca dinâmica
+    filtroProduto.oninput = () => carregarProdutos(filtroProduto.value.trim(), targetSel);
+    modalProd.show();
+  });
+});
+
+/* ---------- Lupa de ENDEREÇO (usa modal global de endereços do base.html) ---------- */
+let modalEnd = document.getElementById('modalEnderecos') ? new bootstrap.Modal(document.getElementById('modalEnderecos')) : null;
+let tblEndBody = document.querySelector('#tblEnderecos tbody');
+let filtroEnd = document.getElementById('filtroEndereco');
+let hintEnd = document.getElementById('hintEndereco');
+
+async function abrirEnderecos(targetSel, prodSel) {
+  if (!modalEnd) {
+    alert('Modal de endereços não encontrado no layout (base.html).'); return;
+  }
+  const prodCode = prodSel ? ($(prodSel)?.value||'').trim() : '';
+  hintEnd.textContent = prodCode ? 'Endereços com saldo do produto '+prodCode+'.' : 'Todos os endereços.';
+  // se tiver produto, busca apenas endereços que têm saldo daquele produto
+  let lista = prodCode
+    ? await fetchJSON('/enderecos/por-produto?produto_codigo='+encodeURIComponent(prodCode))
+    : await fetchJSON('/enderecos/todos');
+
+  tblEndBody.innerHTML = '';
+  (lista||[]).forEach(e => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${e.codigo}</td><td>${e.zona}</td><td>${e.corredor}</td><td>${e.coluna}</td><td>${e.nivel}</td>
+      <td class="text-end">${e.quantidade ?? 0}</td>
+      <td class="text-end"><button class="btn btn-sm btn-primary">Escolher</button></td>`;
+    tr.querySelector('button').addEventListener('click', () => {
+      const tgt = document.querySelector(targetSel);
+      if (tgt) tgt.value = e.codigo;
+      modalEnd.hide();
+    });
+    tblEndBody.appendChild(tr);
+  });
+  if (filtroEnd) {
+    filtroEnd.value = '';
+    filtroEnd.oninput = () => {
+      const t = filtroEnd.value.toLowerCase();
+      document.querySelectorAll('#tblEnderecos tbody tr').forEach(tr => {
+        tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none';
+      });
+    };
+  }
+  modalEnd.show();
+}
+
+document.querySelectorAll('[data-lookup="endereco"]').forEach(btn => {
+  btn.addEventListener('click', () => abrirEnderecos(btn.dataset.target, btn.dataset.prodInput || ''));
+});
+
+/* ---------- SUBMIT da consulta ---------- */
+$('#frm_consulta').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const cod = ($('#q_cod').value || '').trim();
+  const end = ($('#q_end').value || '').trim();
+  const qs = [];
+  if (cod) qs.push('produto_codigo='+encodeURIComponent(cod));
+  if (end) qs.push('endereco_codigo='+encodeURIComponent(end));
+  const url = '/estoque' + (qs.length ? ('?'+qs.join('&')) : '');
+  const data = await fetchJSON(url);
+  const tbody = $('#tblConsulta tbody');
+  tbody.innerHTML = '';
+  if (!data || !data.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Sem resultados.</td></tr>';
+    return;
+  }
+  data.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.produto}</td>
+      <td>${r.descricao || ''}</td>
+      <td>${r.endereco}</td>
+      <td class="text-end">${r.quantidade}</td>`;
+    tbody.appendChild(tr);
+  });
+});
+</script>
+{% endblock %}
+

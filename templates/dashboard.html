@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 mb-4">Bem-vindo, {{ session.get('user_nome','Administrador') }}!</h1>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">Endereçamento</h5>
+      <p class="text-muted">Criar endereços e localizar endereços livres.</p>
+      <a href="{{ url_for('pagina_endereco_novo') }}" class="btn btn-primary">Criar endereço</a>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">Estoque</h5>
+      <p class="text-muted">Cadastrar produto e lançar entrada.</p>
+      <a href="{{ url_for('pagina_cadastro') }}" class="btn btn-primary">Cadastrar produto</a>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">Consulta</h5>
+      <p class="text-muted">Filtrar por código do produto e/ou endereço.</p>
+      <a href="{{ url_for('pagina_consulta') }}" class="btn btn-primary">Consultar estoque</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

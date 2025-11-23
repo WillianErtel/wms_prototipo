@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Novo Endereço{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Criar Endereço</h1>
+
+<form method="post" action="{{ url_for('criar_endereco_form_post') }}" class="row g-3">
+  <div class="col-sm-3">
+    <label class="form-label">Zona</label>
+    <input name="zona" class="form-control" placeholder="A" required>
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Corredor</label>
+    <input name="corredor" type="number" min="1" class="form-control" placeholder="1" required>
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Coluna</label>
+    <input name="coluna" type="number" min="1" class="form-control" placeholder="1" required>
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Nível</label>
+    <input name="nivel" type="number" min="1" class="form-control" placeholder="1" required>
+  </div>
+  <div class="col-sm-4">
+    <label class="form-label">Capacidade (opcional)</label>
+    <input name="capacidade" type="number" min="0" class="form-control">
+  </div>
+  <div class="col-12">
+    <button class="btn btn-primary">Criar</button>
+  </div>
+</form>
+{% endblock %}

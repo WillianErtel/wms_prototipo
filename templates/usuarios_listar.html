@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Usuários{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Usuários</h2>
+  <a class="btn btn-primary" href="{{ url_for('usuario_novo_form') }}">
+    <i class="bi bi-person-plus"></i> Novo usuário
+  </a>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th style="width:80px;">ID</th>
+        <th style="width:220px;">Username</th>
+        <th>Nome</th>
+        <th style="width:160px;">Perfil</th>
+        <th style="width:220px;" class="text-end">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in usuarios %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td class="fw-semibold">{{ u.username }}</td>
+        <td>{{ u.nome }}</td>
+        <td><span class="badge bg-secondary">{{ u.perfil }}</span></td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('usuario_editar_form', uid=u.id) }}" title="Editar">
+            <i class="bi bi-pencil-square"></i>
+          </a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('usuario_senha_form', uid=u.id) }}" title="Alterar senha">
+            <i class="bi bi-key"></i>
+          </a>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="text-center text-muted">Nenhum usuário cadastrado.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

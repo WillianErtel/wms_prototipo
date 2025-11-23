@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Cadastro de Produto{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Cadastro de Produto</h1>
+
+<form id="form_cadastro" class="vstack gap-3" autocomplete="off">
+  <div>
+    <label class="form-label">Código do Produto</label>
+    <input id="cad_codigo" class="form-control" placeholder="" required>
+  </div>
+
+  <div>
+    <label class="form-label">Nome/Descrição do Produto</label>
+    <input id="cad_nome" class="form-control" placeholder="" required>
+  </div>
+
+  <div>
+    <label class="form-label">Endereço</label>
+    <div class="input-group">
+      <input id="cad_endereco" class="form-control" placeholder="" required>
+      <button class="btn btn-outline-secondary" type="button"
+              data-open="address-picker" data-target="cad_endereco" data-mode="livres">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+    <div class="form-text">Use a lupa para escolher um endereço livre.</div>
+  </div>
+
+  <div>
+    <label class="form-label">Quantidade</label>
+    <input id="cad_quantidade" type="number" min="1" class="form-control" required>
+  </div>
+
+  <div>
+    <label class="form-label">Número da Nota (opcional)</label>
+    <input id="cad_nota" class="form-control" placeholder="">
+  </div>
+
+  <div>
+    <button class="btn btn-primary" type="submit">Cadastrar</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+
+async function fetchJSON(url, method='GET', body=null) {
+  const opt = {method, headers:{}};
+  if (body && method!=='GET') { opt.headers['Content-Type']='application/json'; opt.body=JSON.stringify(body); }
+  const r = await fetch(url,opt); return r.json();
+}
+
+// Modal reutilizável (vem do base.html)
+let modalEnd = new bootstrap.Modal(document.getElementById('modalEnderecos'));
+let tblBody = document.querySelector('#tblEnderecos tbody');
+let filtroEl = document.getElementById('filtroEndereco');
+let hintEl = document.getElementById('hintEndereco');
+
+async function abrirSeletorEnderecos(mode, targetId) {
+  hintEl.textContent = (mode==='livres') ? 'Endereços livres (quantidade = 0).' : 'Todos os endereços.';
+  let lista = await fetchJSON('/enderecos/todos');
+  if (mode==='livres') lista = lista.filter(e => (e.quantidade||0)===0);
+
+  tblBody.innerHTML='';
+  lista.forEach(e=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${e.codigo}</td><td>${e.zona}</td><td>${e.corredor}</td><td>${e.coluna}</td><td>${e.nivel}</td>
+      <td class="text-end">${e.quantidade??0}</td>
+      <td class="text-end"><button class="btn btn-sm btn-primary">Escolher</button></td>`;
+    tr.querySelector('button').addEventListener('click',()=>{
+      document.getElementById(targetId).value=e.codigo; modalEnd.hide();
+    });
+    tblBody.appendChild(tr);
+  });
+  filtroEl.value=''; modalEnd.show();
+}
+document.querySelectorAll('[data-open="address-picker"]').forEach(btn=>{
+  btn.addEventListener('click',()=>abrirSeletorEnderecos(btn.dataset.mode, btn.dataset.target));
+});
+// Filtro
+filtroEl.addEventListener('input',()=>{
+  const t=filtroEl.value.toLowerCase();
+  document.querySelectorAll('#tblEnderecos tbody tr').forEach(tr=>{
+    tr.style.display= tr.textContent.toLowerCase().includes(t) ? '' : 'none';
+  });
+});
+
+// Cadastrar + entrada
+document.getElementById('form_cadastro').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const codigo=$('#cad_codigo').value.trim();
+  const nome=$('#cad_nome').value.trim();
+  const end=$('#cad_endereco').value.trim();
+  const qtd=parseInt($('#cad_quantidade').value,10);
+  const nota=$('#cad_nota').value.trim()||null;
+
+  const rProd = await fetchJSON('/produtos','POST',{codigo,nome});
+  if (!rProd.ok && !rProd.id && !rProd.codigo) { alert('Erro ao criar produto'); return; }
+
+  const rEnt = await fetchJSON('/estoque/entrada','POST',{
+    produto_codigo: codigo, endereco_codigo: end, quantidade: qtd, motivo: nota
+  });
+  if (rEnt.ok) { alert('Cadastro realizado. Saldo: '+rEnt.novo_saldo); e.target.reset(); }
+  else { alert('Erro: '+(rEnt.erro||'')); }
+});
+</script>
+{% endblock %}
